@@ -117,16 +117,41 @@ function vehicleFor(trip) {
   return state.vehicles.find((vehicle) => vehicle.id === trip.vehicleId);
 }
 
+function normalizePlace(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[’‘ʻ`´']/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLocaleLowerCase("uz");
+}
+
+function cityOptions() {
+  const places = new Set();
+  for (const trip of state.trips) {
+    if (trip.status === "ochiq" && new Date(trip.departure).getTime() > Date.now()) {
+      places.add(trip.from.trim());
+      places.add(trip.to.trim());
+    }
+  }
+  return [...places].filter(Boolean).sort((a, b) => a.localeCompare(b, "uz"));
+}
+
+function citySuggestions() {
+  return cityOptions().map((place) => `<option value="${escapeHtml(place)}"></option>`).join("");
+}
+
 function availableTrips(filters = {}) {
   const now = Date.now();
   return state.trips.filter((trip) => {
-    const from = (filters.from || "").trim().toLocaleLowerCase("uz");
-    const to = (filters.to || "").trim().toLocaleLowerCase("uz");
+    const from = normalizePlace(filters.from);
+    const to = normalizePlace(filters.to);
     return trip.status === "ochiq" && trip.remaining > 0 &&
       new Date(trip.departure).getTime() > now &&
       !state.users.find((user) => user.id === trip.driverId)?.blocked &&
-      (!from || trip.from.toLocaleLowerCase("uz").includes(from)) &&
-      (!to || trip.to.toLocaleLowerCase("uz").includes(to)) &&
+      (!from || normalizePlace(trip.from).includes(from)) &&
+      (!to || normalizePlace(trip.to).includes(to)) &&
       (!filters.date || dateKey(trip.departure) === filters.date) &&
       (!filters.womenOnly || trip.womenOnly);
   }).sort((a, b) => a.departure.localeCompare(b.departure));
@@ -156,9 +181,10 @@ function homePage() {
       <div class="hero-points"><span>● Ishonchli haydovchilar</span><span>● Qulay bron qilish</span></div>
       <form class="search-card" id="home-search">
         <div class="field-row">
-          <label>Qayerdan<input name="from" value="Toshkent" placeholder="Shahar nomi"></label>
-          <label>Qayerga<input name="to" placeholder="Samarqand"></label>
+          <label>Qayerdan<input name="from" value="Toshkent" list="home-city-options" placeholder="Shahar nomini yozing" autocomplete="off"></label>
+          <label>Qayerga<input name="to" list="home-city-options" placeholder="Shahar nomini yozing" autocomplete="off"></label>
         </div>
+        <datalist id="home-city-options">${citySuggestions()}</datalist>
         <label>Sana<input name="date" type="date"></label>
         <div class="search-actions"><button class="button primary">Qatnovlarni qidirish</button><a class="button browse-link" href="#trips" data-page="trips">Barcha safarlar</a></div>
       </form>
@@ -208,11 +234,12 @@ function tripsPage() {
   return `<section class="dashboard">
     <div class="dashboard-head"><div><p class="eyebrow">Kelgusi qatnovlar</p><h1>Safarlarni ko‘rish</h1><p>Yo‘nalish va jo‘nash sanasini tanlang.</p></div><span class="badge">${trips.length} ta safar</span></div>
     <form class="trip-filters panel" id="trip-search">
-      <label>Qayerdan<input name="from" value="${escapeHtml(filters.from || "")}" placeholder="Shahar nomi"></label>
-      <label>Qayerga<input name="to" value="${escapeHtml(filters.to || "")}" placeholder="Shahar nomi"></label>
+      <label>Qayerdan<input name="from" value="${escapeHtml(filters.from || "")}" list="trip-city-options" placeholder="Shahar nomini yozing" autocomplete="off"></label>
+      <label>Qayerga<input name="to" value="${escapeHtml(filters.to || "")}" list="trip-city-options" placeholder="Shahar nomini yozing" autocomplete="off"></label>
       <label>Aniq sana<input name="date" type="date" value="${escapeHtml(filters.date || "")}"></label>
       <label class="checkbox-field"><input type="checkbox" name="womenOnly" ${filters.womenOnly ? "checked" : ""}> Faqat ayollar uchun</label>
       <div class="filter-actions"><button class="button primary">Safarlarni qidirish</button><button class="button browse-link" type="button" data-action="clear-filters">Filtrni tozalash</button></div>
+      <datalist id="trip-city-options">${citySuggestions()}</datalist>
     </form>
     <div class="trip-list">${trips.length ? trips.map((trip) => tripCard(trip, user)).join("") : '<div class="panel notice">Tanlangan sana va yo‘nalishda ochiq safar topilmadi. Boshqa shahar yoki sanani tanlang.</div>'}</div>
   </section>`;
