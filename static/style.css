@@ -71,3 +71,10 @@ body{background:#fff}
 .dashboard-head>div>p:last-child{color:#77725a}
 .notice .button{margin-top:12px}
 @media(max-width:800px){.nav-user{display:none}.trip-list{grid-template-columns:1fr}.trip-bottom{align-items:flex-start;flex-direction:column}.book-form{width:100%}.book-form .button{width:100%}}
+
+.brand-logo-visual{position:relative;z-index:1;width:min(100%,560px);max-width:560px;filter:drop-shadow(0 24px 24px rgba(91,75,0,.12));animation:logo-enter .9s ease-out both}
+.taxi-scene .brand-logo-visual{width:min(100%,540px);max-width:540px;transform:translateY(4px)}
+.taxi-scene:before{inset:22px;border-radius:38% 38% 22px 22px}
+@keyframes logo-enter{from{transform:translateY(14px) scale(.97);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+@media(max-width:900px){.taxi-scene{min-height:300px}}
+@media(max-width:520px){.taxi-scene{min-height:240px}.taxi-scene .brand-logo-visual{width:100%}}

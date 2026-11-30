@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-labelledby="title description">
+  <title id="title">Hamroh logotipi</title>
+  <desc id="description">Yo‘nalish nuqtalari bilan bezatilgan Hamroh nomli sariq va oq logotip.</desc>
+  <defs>
+    <linearGradient id="gold" x1="120" y1="50" x2="500" y2="340" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffe879"/>
+      <stop offset=".5" stop-color="#ffce19"/>
+      <stop offset="1" stop-color="#eaa900"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="270" y1="90" x2="375" y2="230" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#fff7d5"/>
+    </linearGradient>
+    <filter id="shadow" x="80" y="35" width="480" height="360" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="15"/>
+      <feOffset dy="16"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".18"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <ellipse cx="320" cy="346" rx="162" ry="19" fill="#806600" opacity=".1"/>
+  <path d="M121 205c0-83 68-151 151-151h96" fill="none" stroke="#e9c541" stroke-width="2" stroke-dasharray="5 10" opacity=".8"/>
+  <path d="M518 205c0 83-68 151-151 151h-96" fill="none" stroke="#e9c541" stroke-width="2" stroke-dasharray="5 10" opacity=".8"/>
+  <circle cx="121" cy="205" r="7" fill="#ffca05"/>
+  <circle cx="518" cy="205" r="7" fill="#ffca05"/>
+  <circle cx="368" cy="54" r="6" fill="#e9bb17"/>
+  <circle cx="272" cy="356" r="6" fill="#e9bb17"/>
+  <g filter="url(#shadow)">
+    <rect x="218" y="65" width="204" height="204" rx="62" fill="url(#gold)"/>
+    <rect x="224" y="71" width="192" height="192" rx="56" fill="none" stroke="#fff4bc" stroke-opacity=".85" stroke-width="2"/>
+    <path d="M269 218V111h34v38h34v-38h34v107h-34v-39h-34v39z" fill="#9b7200" opacity=".18" transform="translate(0 5)"/>
+    <path d="M265 211V104h34v38h34v-38h34v107h-34v-39h-34v39z" fill="url(#mark)"/>
+    <circle cx="374" cy="91" r="8" fill="#fff" opacity=".9"/>
+  </g>
+  <text x="320" y="319" fill="#17191c" font-family="Segoe UI,Arial,sans-serif" font-size="41" font-weight="900" letter-spacing="8" text-anchor="middle">HAMROH</text>
+  <path d="M256 337h128" stroke="#e9c541" stroke-width="3" stroke-linecap="round"/>
+  <text x="320" y="372" fill="#77725a" font-family="Segoe UI,Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="3" text-anchor="middle">BIRGA BORAMIZ</text>
+</svg>

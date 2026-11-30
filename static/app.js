@@ -7,6 +7,7 @@ const seedState = createSeedState();
 let state = loadState();
 let page = location.hash.slice(1) || "home";
 let notice = null;
+let pendingLoginUserId = null;
 
 function createSeedState() {
   const now = new Date();
@@ -25,9 +26,9 @@ function createSeedState() {
   ];
   return {
     users: [
-      { id: "dispatcher", name: "Dispetcher", phone: "admin", password: "admin", role: "dispetcher", gender: "erkak", blocked: false },
-      { id: "driver", name: "Namuna haydovchisi", phone: "demo-haydovchi", password: "1234", role: "haydovchi", gender: "erkak", blocked: false },
-      { id: "passenger", name: "Malika", phone: "malika", password: "1234", role: "yolovchi", gender: "ayol", blocked: false }
+      { id: "dispatcher", name: "Dispetcher", role: "dispetcher", gender: "erkak", blocked: false, demo: true },
+      { id: "driver", name: "Namuna haydovchisi", role: "haydovchi", gender: "erkak", blocked: false, demo: true },
+      { id: "passenger", name: "Malika", role: "yolovchi", gender: "ayol", blocked: false, demo: true }
     ],
     vehicles: [{ id: "car-demo", ownerId: "driver", brand: "Chevrolet", model: "Cobalt", plate: "DEMO-001", color: "Oq" }],
     trips: routes.map(([to, days, hour, minute, price], index) => ({
@@ -46,6 +47,20 @@ function loadState() {
   if (!parsed || !Array.isArray(parsed.users) || !Array.isArray(parsed.trips)) {
     throw new Error("Brauzerda saqlangan Hamroh ma’lumotlari noto‘g‘ri formatda.");
   }
+  for (const user of parsed.users) {
+    if (!user.passwordHash || !user.pinHash) {
+      user.demo = true;
+      delete user.password;
+      delete user.passwordHash;
+      delete user.passwordSalt;
+      delete user.pinHash;
+      delete user.pinSalt;
+    }
+  }
+  if (parsed.users.find((user) => user.id === parsed.activeUserId)?.demo) {
+    parsed.activeUserId = null;
+  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
   return parsed;
 }
 
@@ -151,7 +166,7 @@ function homePage() {
     <div class="hero-visual">
       <div class="taxi-scene">
         <span class="scene-label">HAMROH · SAFARINGIZ TAYYOR</span>
-        <img class="taxi-visual" src="static/taxi.svg" alt="Hamroh yozuvli zamonaviy sariq taksi">
+        <img class="brand-logo-visual" src="static/hamroh-logo.svg" alt="Hamroh — birga boramiz logotipi">
         <span class="scene-orbit orbit-one"></span><span class="scene-orbit orbit-two"></span>
       </div>
       <div class="visual-caption"><span class="caption-icon">↗</span><span><b>Shaharlararo safar</b><small>Qulay · tez · hamyonbop</small></span></div>
@@ -204,6 +219,19 @@ function tripsPage() {
 }
 
 function authPage(mode) {
+  if (mode === "login-pin") {
+    const user = state.users.find((item) => item.id === pendingLoginUserId);
+    if (!user) return authPage("login");
+    return `<section class="auth-layout"><div class="auth-card">
+      <p class="eyebrow">Ikkinchi bosqich</p><h1>PIN-kodni kiriting</h1>
+      <p class="muted">${escapeHtml(user.name)} akkauntiga kirishni tasdiqlash uchun 6 xonali PIN-kodingizni yozing.</p>
+      <form id="auth-form" data-mode="pin">
+        <label>6 xonali PIN-kod<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
+        <button class="button primary">Tasdiqlash</button>
+        <button class="button browse-link" type="button" data-action="cancel-login">Bekor qilish</button>
+      </form>
+    </div></section>`;
+  }
   const register = mode === "register";
   return `<section class="auth-layout"><div class="auth-card">
     <p class="eyebrow">${register ? "Yangi hisob yaratish" : "Tizimga kirish"}</p>
@@ -211,11 +239,11 @@ function authPage(mode) {
     <form id="auth-form" data-mode="${register ? "register" : "login"}">
       ${register ? '<label>Ism<input name="name" autocomplete="name" required></label>' : ""}
       <label>Telefon yoki login<input name="phone" autocomplete="username" required></label>
-      <label>Parol<input name="password" type="password" autocomplete="${register ? "new-password" : "current-password"}" required></label>
-      ${register ? '<div class="field-row"><label>Rol<select name="role"><option value="yolovchi">Yo‘lovchi</option><option value="haydovchi">Haydovchi</option></select></label><label>Jins<select name="gender"><option value="erkak">Erkak</option><option value="ayol">Ayol</option></select></label></div>' : ""}
+      <label>Parol<input name="password" type="password" minlength="8" autocomplete="${register ? "new-password" : "current-password"}" required></label>
+      ${register ? '<label>Parolni qayta kiriting<input name="passwordConfirm" type="password" minlength="8" autocomplete="new-password" required></label><div class="field-row"><label>PIN-kod (6 raqam)<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required></label><label>PIN-kodni tasdiqlang<input name="pinConfirm" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required></label></div><div class="field-row"><label>Rol<select name="role"><option value="yolovchi">Yo‘lovchi</option><option value="haydovchi">Haydovchi</option></select></label><label>Jins<select name="gender"><option value="erkak">Erkak</option><option value="ayol">Ayol</option></select></label></div>' : ""}
       <button class="button primary">${register ? "Ro‘yxatdan o‘tish" : "Kirish"}</button>
     </form>
-    ${register ? "" : '<p class="demo-hint">Sinov hisobi: yo‘lovchi <b>malika / 1234</b> · haydovchi <b>demo-haydovchi / 1234</b> · dispetcher <b>admin / admin</b></p>'}
+    ${register ? '<p class="demo-hint">Kirishda parolingizdan keyin PIN-kod ham so‘raladi. Har ikkisini eslab qoling.</p>' : ""}
   </div></section>`;
 }
 
@@ -285,7 +313,7 @@ function render() {
     : '<a href="#login" data-page="login">Kirish</a><a class="nav-primary" href="#register" data-page="register">Ro‘yxatdan o‘tish</a>';
   messages.innerHTML = notice ? `<div class="message ${notice.type}">${escapeHtml(notice.message)}</div>` : "";
   if (page === "trips") app.innerHTML = tripsPage();
-  else if (page === "login" || page === "register") app.innerHTML = authPage(page);
+  else if (page === "login" || page === "register" || page === "login-pin") app.innerHTML = authPage(page);
   else if (page === "dashboard") app.innerHTML = dashboardPage();
   else app.innerHTML = homePage();
 }
@@ -296,6 +324,30 @@ function formValues(form) {
 
 function createId(prefix) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function bytesToBase64(bytes) {
+  return btoa(String.fromCharCode(...new Uint8Array(bytes)));
+}
+
+async function hashSecret(secret, salt) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt, iterations: 120000, hash: "SHA-256" },
+    key,
+    256
+  );
+  return bytesToBase64(bits);
+}
+
+async function makeSecretRecord(secret) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return { salt: bytesToBase64(salt), hash: await hashSecret(secret, salt) };
+}
+
+async function verifySecret(secret, salt, expectedHash) {
+  const saltBytes = Uint8Array.from(atob(salt), (character) => character.charCodeAt(0));
+  return await hashSecret(secret, saltBytes) === expectedHash;
 }
 
 function addTrip(user, values, sample = false) {
@@ -338,6 +390,9 @@ document.addEventListener("click", (event) => {
     state.filters = {};
     saveState();
     render();
+  } else if (action === "cancel-login") {
+    pendingLoginUserId = null;
+    navigate("login");
   } else if (action === "cancel-booking") {
     const booking = state.bookings.find((item) => item.id === target.dataset.bookingId && item.passengerId === user?.id && item.status === "band");
     const trip = state.trips.find((item) => item.id === booking?.tripId);
@@ -365,7 +420,7 @@ document.addEventListener("click", (event) => {
   }
 });
 
-document.addEventListener("submit", (event) => {
+document.addEventListener("submit", async (event) => {
   const form = event.target;
   if (!(form instanceof HTMLFormElement)) return;
   event.preventDefault();
@@ -381,9 +436,15 @@ document.addEventListener("submit", (event) => {
     } else if (formId === "auth-form") {
       if (form.dataset.mode === "register") {
         const phone = values.phone.trim();
-        if (state.users.some((item) => item.phone.toLocaleLowerCase("uz") === phone.toLocaleLowerCase("uz"))) throw new Error("Bu telefon yoki login avval ro‘yxatdan o‘tgan.");
-        if (values.password.length < 4) throw new Error("Parol kamida 4 ta belgidan iborat bo‘lsin.");
-        const created = { id: createId("user"), name: values.name.trim(), phone, password: values.password, role: values.role, gender: values.gender, blocked: false };
+        if (state.users.some((item) => !item.demo && item.phone?.toLocaleLowerCase("uz") === phone.toLocaleLowerCase("uz"))) throw new Error("Bu telefon yoki login avval ro‘yxatdan o‘tgan.");
+        if (values.password.length < 8) throw new Error("Parol kamida 8 ta belgidan iborat bo‘lsin.");
+        if (values.password !== values.passwordConfirm) throw new Error("Parol tasdiqlanishi mos kelmadi.");
+        if (!/^\d{6}$/.test(values.pin)) throw new Error("PIN-kod 6 ta raqamdan iborat bo‘lsin.");
+        if (values.pin !== values.pinConfirm) throw new Error("PIN-kod tasdiqlanishi mos kelmadi.");
+        if (!crypto.subtle) throw new Error("Parolni xavfsiz saqlash uchun ilovani localhost yoki HTTPS orqali oching.");
+        const passwordRecord = await makeSecretRecord(values.password);
+        const pinRecord = await makeSecretRecord(values.pin);
+        const created = { id: createId("user"), name: values.name.trim(), phone, passwordSalt: passwordRecord.salt, passwordHash: passwordRecord.hash, pinSalt: pinRecord.salt, pinHash: pinRecord.hash, role: values.role, gender: values.gender, blocked: false };
         if (!created.name) throw new Error("Ismingizni kiriting.");
         state.users.push(created);
         state.activeUserId = created.id;
@@ -391,13 +452,30 @@ document.addEventListener("submit", (event) => {
         navigate("dashboard");
         return notify("Hisob yaratildi. Ma’lumotlar shu brauzerda saqlanadi.");
       }
-      const found = state.users.find((item) => item.phone === values.phone.trim() && item.password === values.password);
+      if (form.dataset.mode === "pin") {
+        const found = state.users.find((item) => item.id === pendingLoginUserId && !item.demo);
+        if (!found || !await verifySecret(values.pin, found.pinSalt, found.pinHash)) {
+          pendingLoginUserId = null;
+          page = "login";
+          if (location.hash !== "#login") location.hash = "login";
+          notice = { message: "PIN-kod noto‘g‘ri. Iltimos, qaytadan kiring.", type: "error" };
+          render();
+          return;
+        }
+        state.activeUserId = found.id;
+        pendingLoginUserId = null;
+        saveState();
+        navigate("dashboard");
+        return notify("Ikki bosqichli kirish muvaffaqiyatli.");
+      }
+      if (!crypto.subtle) throw new Error("Parolni tekshirish uchun ilovani localhost yoki HTTPS orqali oching.");
+      const found = state.users.find((item) => !item.demo && item.phone === values.phone.trim());
       if (!found) throw new Error("Login yoki parol noto‘g‘ri.");
       if (found.blocked) throw new Error("Hisobingiz bloklangan.");
-      state.activeUserId = found.id;
-      saveState();
-      navigate("dashboard");
-      return notify("Tizimga muvaffaqiyatli kirdingiz.");
+      if (!await verifySecret(values.password, found.passwordSalt, found.passwordHash)) throw new Error("Login yoki parol noto‘g‘ri.");
+      pendingLoginUserId = found.id;
+      navigate("login-pin");
+      return;
     } else if (formType === "book-trip") {
       if (user?.role !== "yolovchi") return navigate("login");
       const trip = state.trips.find((item) => item.id === form.dataset.tripId);
@@ -457,7 +535,6 @@ document.addEventListener("submit", (event) => {
 
 window.addEventListener("hashchange", () => {
   page = location.hash.slice(1) || "home";
-  notice = null;
   render();
 });
 
