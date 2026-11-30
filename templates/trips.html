@@ -23,13 +23,12 @@
   <div class="panel table-wrap">
     {% if trips %}
     <table class="trips">
-      <thead><tr><th>Yo‘nalish</th><th>Aniq sana</th><th>Jo‘nash vaqti</th><th>Haydovchi</th><th>Avtomobil</th><th>Bo‘sh joy</th><th>Narx</th><th>Reyting</th><th></th></tr></thead>
+      <thead><tr><th>Yo‘nalish</th><th>Jo‘nash vaqti</th><th>Haydovchi</th><th>Avtomobil</th><th>Bo‘sh joy</th><th>Narx</th><th>Reyting</th><th></th></tr></thead>
       <tbody>
       {% for trip in trips %}
         <tr>
           <td><b>{{ trip.qayerdan }} → {{ trip.qayerga }}</b>{% if trip.faqat_ayol %}<br><span class="badge">Faqat ayollar uchun</span>{% endif %}</td>
-          <td>{{ trip.j_nash_vaqti[:10] }}</td>
-          <td>{{ trip.j_nash_vaqti[11:16] }}</td>
+          <td><span class="departure-date">{{ trip.j_nash_vaqti|departure_label }}</span></td>
           <td>{{ trip.haydovchi }}</td>
           <td>{{ trip.marka }} {{ trip.model }}</td>
           <td>{{ trip.qolgan_joylar }}/{{ trip.umumiy_joylar }}</td>

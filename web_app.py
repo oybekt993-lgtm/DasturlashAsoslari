@@ -9,6 +9,27 @@ DB_PATH = BASE_DIR / "toshkent_yonalish.db"
 app = Flask(__name__)
 app.secret_key = "hamroh-local-development-key"
 
+WEEKDAYS_UZ = (
+    "Dushanba", "Seshanba", "Chorshanba", "Payshanba",
+    "Juma", "Shanba", "Yakshanba",
+)
+MONTHS_UZ = (
+    "yanvar", "fevral", "mart", "aprel", "may", "iyun",
+    "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr",
+)
+
+
+def departure_label(value):
+    departure = datetime.fromisoformat(value)
+    return (
+        f"{WEEKDAYS_UZ[departure.weekday()]}, "
+        f"{departure.day}-{MONTHS_UZ[departure.month - 1]} "
+        f"{departure.year} · {departure:%H:%M}"
+    )
+
+
+app.jinja_env.filters["departure_label"] = departure_label
+
 
 def db():
     connection = sqlite3.connect(DB_PATH)
