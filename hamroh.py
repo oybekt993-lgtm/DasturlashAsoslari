@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
-"""Toshkent-viloyat yo'nalish tizimi uchun yagona ishga tushirish fayli."""
+"""Hamroh ilovasini brauzerda, GUI yoki terminalda ishga tushiradi."""
 
+from pathlib import Path
 import sys
+import webbrowser
 
 
 def main():
-    """GUI yoki terminal interfeysini ishga tushiradi."""
+    """Brauzer, GUI yoki terminal interfeysini ishga tushiradi."""
     mode = sys.argv[1].lower() if len(sys.argv) > 1 else "web"
 
     if mode in ("web", "browser", "server"):
-        from web_app import app
-
-        app.run(host="127.0.0.1", port=5000, debug=True)
+        page = Path(__file__).with_name("index.html").resolve()
+        if not webbrowser.open(page.as_uri()):
+            print(f"Brauzerda qo'lda oching: {page}")
         return
 
     if mode in ("cli", "terminal", "console"):
